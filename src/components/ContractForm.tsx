@@ -9,7 +9,7 @@ import { PROVIDERS, PROVIDER_SOURCE, findProvider } from "@/lib/providers";
 import type { ContractFormState } from "@/app/contracts/actions";
 import { StatusBadge } from "./StatusBadge";
 import { ChannelNotice } from "./ChannelNotice";
-import type { ContractFormValues } from "@/lib/contractForm";
+import { applyProvider, type ContractFormValues } from "@/lib/contractForm";
 export { EMPTY_CONTRACT, type ContractFormValues } from "@/lib/contractForm";
 
 type Action = (s: ContractFormState, f: FormData) => Promise<ContractFormState>;
@@ -26,21 +26,7 @@ export function ContractForm({ action, initial, uncertain = [], reminderDays = 3
 
   function pickProvider(key: string) {
     const p = findProvider(key);
-    if (!p) return setV({ ...v, providerKey: "" });
-    const d = p.defaults;
-    setV({
-      ...v,
-      providerKey: p.key,
-      provider: p.genericName ? (v.providerKey && findProvider(v.providerKey)?.genericName ? v.provider : "") : p.name,
-      category: p.category,
-      minTermMonths: String(d.minTermMonths),
-      noticeValue: String(d.noticeValue),
-      noticeUnit: d.noticeUnit,
-      endOfMonth: d.endOfMonth,
-      autoRenew: d.autoRenew,
-      renewalMonths: String(d.renewalMonths),
-      startDate: d.startJan1 && !v.startDate ? `${new Date().getFullYear()}-01-01` : v.startDate,
-    });
+    setV(p ? applyProvider(v, p) : { ...v, providerKey: "" });
   }
 
   const preview = useMemo(() => {

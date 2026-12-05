@@ -153,6 +153,53 @@ await page.click("button:has-text('Anmelden')");
 await page.waitForSelector("text=E-Mail oder Passwort ist falsch");
 step("Daten exportiert, Konto gelöscht, Login nicht mehr möglich");
 
+// Öffentliche Anbieterseiten (ohne Login)
+const guest = await browser.newPage({ acceptDownloads: true, viewport: { width: 1200, height: 900 } });
+await guest.goto(`${BASE}/kuendigen`);
+await guest.click("text=Swisscom kündigen →");
+await guest.waitForURL("**/kuendigen/swisscom");
+await guest.waitForLoadState("networkidle");
+await guest.fill("#calcStart", "2025-03-15");
+const pubDeadline = await guest.textContent("[data-testid=calc-deadline]");
+if (!/\d{2}\.\d{2}\.\d{4}/.test(pubDeadline)) throw new Error("Fristrechner zeigt kein Datum: " + pubDeadline);
+await guest.fill("[name=senderName]", "Erika Muster");
+await guest.fill("[name=senderStreet]", "Bahnhofstrasse 1");
+await guest.fill("[name=senderZip]", "8001");
+await guest.fill("[name=senderCity]", "Zürich");
+const [pubDl] = await Promise.all([guest.waitForEvent("download"), guest.click("button:has-text('Kündigungsbrief als PDF erstellen')")]);
+const pubPdf = `${OUT}/oeffentlich-swisscom.pdf`;
+await pubDl.saveAs(pubPdf);
+const { execFileSync } = await import("node:child_process");
+const pdfText = execFileSync("python3", ["-I", "-c", "import sys,pypdf;print(''.join(p.extract_text() for p in pypdf.PdfReader(sys.argv[1]).pages))", pubPdf]).toString();
+if (!pdfText.includes("Erika Muster") || !pdfText.includes("Swisscom")) throw new Error("PDF-Inhalt falsch");
+await guest.waitForSelector("[data-testid=letter-done]");
+await guest.screenshot({ path: `${OUT}/kuendigen-swisscom.png`, fullPage: true });
+step(`Öffentlicher Fristrechner (${pubDeadline}) + PDF ohne Login`);
+
+await guest.goto(`${BASE}/kuendigen/sunrise`);
+await guest.waitForSelector("[data-channel=no-letter]");
+await guest.waitForSelector("text=PDF trotzdem erstellen");
+step("Sunrise: Warnung, Brief eingeklappt");
+
+await guest.goto(`${BASE}/kuendigen/swisscom`);
+await guest.waitForLoadState("networkidle");
+await guest.fill("#calcStart", "2025-03-15");
+await guest.fill("[name=senderName]", "Erika Muster");
+await Promise.all([guest.waitForEvent("download"), guest.click("button:has-text('Kündigungsbrief als PDF erstellen')")]);
+await guest.click("text=Gratis-Konto erstellen");
+await guest.waitForURL("**/register?next=**");
+await guest.waitForLoadState("networkidle");
+await guest.fill("#name", "Erika Muster");
+await guest.fill("#email", `gast${Date.now()}@example.ch`);
+await guest.fill("#password", "geheim12345");
+await guest.click("button:has-text('Registrieren')");
+await guest.waitForURL("**/contracts/new?provider=swisscom");
+if ((await guest.inputValue("#providerPick")) !== "swisscom") throw new Error("Anbieter nicht vorgewählt");
+step("Konto-Hinweis → Registrierung → Vertrag mit vorgewähltem Anbieter");
+const guestPhone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+await guestPhone.goto(`${BASE}/kuendigen/kvg`);
+await guestPhone.screenshot({ path: `${OUT}/kuendigen-kvg-handy.png`, fullPage: true });
+
 writeFileSync(`${OUT}/smoke-email.txt`, email);
 await browser.close();
 console.log("SMOKE OK");

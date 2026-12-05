@@ -1,15 +1,15 @@
 import { ContractForm, EMPTY_CONTRACT } from "@/components/ContractForm";
 import { requireUser } from "@/lib/session";
 import { db } from "@/lib/db";
-import { valuesFromExtraction } from "@/lib/contractForm";
+import { valuesFromExtraction, valuesFromProvider } from "@/lib/contractForm";
 import { ExtractedContractSchema } from "@/lib/ai/extract";
 import { createContract } from "../actions";
 
-export default async function NewContractPage({ searchParams }: { searchParams: Promise<{ fromFile?: string }> }) {
+export default async function NewContractPage({ searchParams }: { searchParams: Promise<{ fromFile?: string; provider?: string }> }) {
   const user = await requireUser();
-  const { fromFile } = await searchParams;
+  const { fromFile, provider } = await searchParams;
 
-  let initial = EMPTY_CONTRACT;
+  let initial = provider ? valuesFromProvider(provider) : EMPTY_CONTRACT;
   let uncertain: string[] = [];
   if (fromFile) {
     const file = await db.uploadedFile.findFirst({ where: { id: fromFile, userId: user.id } });

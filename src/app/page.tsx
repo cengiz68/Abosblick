@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { PROVIDERS } from "@/lib/providers";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
   if (await auth()) redirect("/dashboard");
@@ -30,6 +31,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ d
             <p className="text-sm text-slate-600">{d}</p>
           </div>
         ))}
+      </section>
+      <section className="space-y-3">
+        <h2 className="text-center text-xl font-semibold">Beliebte Kündigungen – kostenlose Vorlage, ohne Anmeldung</h2>
+        <div className="flex flex-wrap justify-center gap-2">
+          {PROVIDERS.map((p) => (
+            <Link key={p.key} href={`/kuendigen/${p.key}`} className="btn-secondary">{p.name} kündigen</Link>
+          ))}
+        </div>
       </section>
     </div>
   );

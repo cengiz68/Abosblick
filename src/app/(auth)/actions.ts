@@ -7,6 +7,7 @@ import { signIn } from "@/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requestPasswordReset, resetPassword } from "@/lib/passwordReset";
+import { safeNext } from "@/lib/safeNext";
 
 export type FormState = { error?: string } | undefined;
 
@@ -15,7 +16,7 @@ export async function loginAction(_: FormState, form: FormData): Promise<FormSta
     await signIn("credentials", {
       email: String(form.get("email") ?? "").toLowerCase(),
       password: String(form.get("password") ?? ""),
-      redirectTo: "/dashboard",
+      redirectTo: safeNext(form.get("next")),
     });
   } catch (e) {
     if (e instanceof AuthError) return { error: "E-Mail oder Passwort ist falsch." };
@@ -33,12 +34,13 @@ const RegisterSchema = z.object({
 });
 
 export async function registerAction(_: FormState, form: FormData): Promise<FormState> {
+  const next = safeNext(form.get("next"));
   const parsed = RegisterSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { password, ...data } = parsed.data;
   if (await db.user.findUnique({ where: { email: data.email } })) return { error: "Diese E-Mail ist bereits registriert." };
   await db.user.create({ data: { ...data, passwordHash: await bcrypt.hash(password, 10) } });
-  await signIn("credentials", { email: data.email, password, redirectTo: "/dashboard" });
+  await signIn("credentials", { email: data.email, password, redirectTo: next });
 }
 
 export type ResetState = { error?: string; done?: boolean } | undefined;

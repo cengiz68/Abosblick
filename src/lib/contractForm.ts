@@ -1,6 +1,7 @@
 import type { Contract } from "@prisma/client";
 import type { ExtractedContract } from "./ai/extract";
 import { toInputDate } from "./dates";
+import { findProvider, type ProviderInfo } from "./providers";
 
 export interface ContractFormValues {
   provider: string;
@@ -58,4 +59,28 @@ export function valuesFromExtraction(x: ExtractedContract, sourceFileId: string)
     renewalMonths: s(x.renewalMonths, "12"),
     sourceFileId,
   };
+}
+
+/** Übernimmt die typischen Bedingungen eines Anbieters ins Formular (geteilt von Formular und ?provider=-Vorbelegung). */
+export function applyProvider(v: ContractFormValues, p: ProviderInfo, today = new Date()): ContractFormValues {
+  const d = p.defaults;
+  const previousGeneric = findProvider(v.providerKey)?.genericName;
+  return {
+    ...v,
+    providerKey: p.key,
+    provider: p.genericName ? (previousGeneric ? v.provider : "") : p.name,
+    category: p.category,
+    minTermMonths: String(d.minTermMonths),
+    noticeValue: String(d.noticeValue),
+    noticeUnit: d.noticeUnit,
+    endOfMonth: d.endOfMonth,
+    autoRenew: d.autoRenew,
+    renewalMonths: String(d.renewalMonths),
+    startDate: d.startJan1 && !v.startDate ? `${today.getFullYear()}-01-01` : v.startDate,
+  };
+}
+
+export function valuesFromProvider(key: string | null | undefined, today = new Date()): ContractFormValues {
+  const p = findProvider(key);
+  return p ? applyProvider(EMPTY_CONTRACT, p, today) : EMPTY_CONTRACT;
 }

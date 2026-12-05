@@ -37,6 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </>
             ) : (
               <>
+                <Link href="/kuendigen">Kündigen</Link>
                 <Link href="/pricing">Preise</Link>
                 <Link href="/login">Anmelden</Link>
                 <Link href="/register" className="btn">Kostenlos starten</Link>

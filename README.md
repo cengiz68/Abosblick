@@ -48,6 +48,14 @@ Wingo, Yallo, Activ Fitness, PureGym, Update Fitness, SBB GA/Halbtax, Grund- und
 [AboQuit.ch Kündigungsfristen-Verzeichnis](https://github.com/aboquit/schweizer-kuendigungsfristen-verzeichnis), frei
 nutzbar, Stand 1.11.2026. Postadressen sind bewusst nicht hinterlegt. Vor jeder Saison aktualisieren.
 
+## Öffentliche Kündigungsseiten (ohne Login)
+
+- `/kuendigen` listet alle Anbieter. `/kuendigen/<anbieter>` (z. B. `/kuendigen/swisscom`) zeigt Frist, Kündigungsweg, Tipps, einen Fristrechner und einen Kündigungsbrief als PDF – ohne Konto.
+- Das PDF erzeugt `POST /api/public/letter`. Es wird **nichts gespeichert**; pro IP sind 30 PDFs pro Stunde erlaubt.
+- Nach dem Download führt „Gratis-Konto erstellen“ zur Registrierung und danach direkt zu „Vertrag erfassen“ mit vorgewähltem Anbieter (`/contracts/new?provider=…`).
+- Für Google: `sitemap.xml`, `robots.txt` und FAQ-Daten (JSON-LD) auf jeder Anbieterseite. Damit die Links in der Sitemap stimmen, muss beim Online-Stellen `APP_URL` auf die echte Domain gesetzt sein.
+- Neuer Anbieter = neuer Eintrag in `src/lib/providers.ts`. Seite, Sitemap und Links entstehen automatisch.
+
 ## Erinnerungen
 
 Täglich auslösen – entweder `npm run reminders` (lokal/Cron auf dem Server) oder per HTTP:

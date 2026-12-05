@@ -136,3 +136,13 @@ export const PROVIDERS: ProviderInfo[] = [
 export function findProvider(key: string | null | undefined): ProviderInfo | undefined {
   return key ? PROVIDERS.find((p) => p.key === key) : undefined;
 }
+
+/** Bedingungen in Klartext, z. B. "60 Tage auf Monatsende". */
+export function describeTerms(p: ProviderInfo) {
+  const d = p.defaults;
+  const unit = d.noticeUnit === "DAYS" ? (d.noticeValue === 1 ? "Tag" : "Tage") : d.noticeValue === 1 ? "Monat" : "Monate";
+  const notice = `${d.noticeValue} ${unit}${d.endOfMonth ? " auf Monatsende" : " vor Vertragsende"}`;
+  const minTerm = d.minTermMonths ? `${d.minTermMonths} Monate` : "keine";
+  const renewal = !d.autoRenew ? "keine automatische Verlängerung" : d.renewalMonths === 1 ? "danach monatlich kündbar" : `verlängert sich um ${d.renewalMonths} Monate`;
+  return { notice, minTerm, renewal };
+}
